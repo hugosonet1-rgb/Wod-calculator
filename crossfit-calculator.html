@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0d0d0d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="WOD Calc">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>CrossFit % Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d0d;
+    --surface: #161616;
+    --surface2: #1f1f1f;
+    --border: #2a2a2a;
+    --accent: #e8ff3d;
+    --accent-dim: rgba(232,255,61,0.12);
+    --text: #f0f0f0;
+    --text-muted: #666;
+    --danger: #ff4d4d;
+    --success: #3dffb0;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(232,255,61,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(232,255,61,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 40px 24px;
+  }
+
+  header {
+    display: flex;
+    align-items: flex-end;
+    gap: 16px;
+    margin-bottom: 48px;
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(48px, 8vw, 80px);
+    line-height: 0.9;
+    letter-spacing: 2px;
+    color: var(--accent);
+    text-shadow: 0 0 40px rgba(232,255,61,0.3);
+  }
+
+  .logo span {
+    display: block;
+    color: var(--text);
+    font-size: 0.5em;
+    letter-spacing: 6px;
+  }
+
+  .subtitle {
+    color: var(--text-muted);
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* Controls */
+  .controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 16px;
+    margin-bottom: 40px;
+    align-items: end;
+  }
+
+  @media (max-width: 600px) {
+    .controls { grid-template-columns: 1fr 1fr; }
+    .controls .btn-add { grid-column: 1/-1; }
+  }
+
+  label {
+    display: block;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  select, input[type="number"] {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 16px;
+    font-weight: 500;
+    padding: 14px 16px;
+    border-radius: 6px;
+    outline: none;
+    transition: border-color 0.2s;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+
+  select { cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23666' stroke-width='2' fill='none'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 40px; }
+
+  select:focus, input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-dim);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 14px 24px;
+    border: none;
+    border-radius: 6px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-add {
+    background: var(--accent);
+    color: #0d0d0d;
+    white-space: nowrap;
+  }
+
+  .btn-add:hover { background: #f5ff6e; transform: translateY(-1px); }
+  .btn-add:active { transform: translateY(0); }
+
+  /* Saved maxes */
+  .maxes-section {
+    margin-bottom: 40px;
+  }
+
+  .section-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+  }
+
+  .maxes-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .max-chip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 40px;
+    padding: 8px 16px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+
+  .max-chip:hover { border-color: var(--accent); }
+  .max-chip.active { border-color: var(--accent); background: var(--accent-dim); }
+
+  .max-chip .chip-name { font-weight: 700; }
+  .max-chip .chip-value {
+    font-family: 'DM Mono', monospace;
+    color: var(--accent);
+    font-size: 13px;
+  }
+
+  .max-chip .chip-delete {
+    margin-left: 4px;
+    opacity: 0;
+    color: var(--danger);
+    transition: opacity 0.2s;
+    font-size: 16px;
+    line-height: 1;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--danger);
+    padding: 0;
+  }
+
+  .max-chip:hover .chip-delete { opacity: 1; }
+
+  .empty-state {
+    color: var(--text-muted);
+    font-size: 14px;
+    font-style: italic;
+    padding: 16px 0;
+  }
+
+  /* Table */
+  .table-section {
+    opacity: 0;
+    transform: translateY(20px);
+    transition: all 0.4s ease;
+  }
+
+  .table-section.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .table-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .table-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 32px;
+    letter-spacing: 2px;
+  }
+
+  .table-title span {
+    color: var(--accent);
+  }
+
+  .edit-max-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .edit-max-group input {
+    width: 110px;
+    font-family: 'DM Mono', monospace;
+    font-size: 18px;
+    font-weight: 500;
+    text-align: center;
+    padding: 10px 12px;
+  }
+
+  .edit-max-group label {
+    margin: 0;
+    font-size: 11px;
+  }
+
+  .unit-toggle {
+    display: flex;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .unit-btn {
+    padding: 10px 14px;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .unit-btn.active {
+    background: var(--accent);
+    color: #0d0d0d;
+    font-weight: 700;
+  }
+
+  .table-wrapper {
+    overflow-x: auto;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'DM Mono', monospace;
+  }
+
+  thead tr {
+    background: var(--surface2);
+    border-bottom: 2px solid var(--border);
+  }
+
+  th {
+    padding: 14px 20px;
+    text-align: left;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  th:last-child, td:last-child { text-align: right; }
+
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+
+  tbody tr:last-child { border-bottom: none; }
+
+  tbody tr:hover { background: var(--surface); }
+
+  /* Highlight zones */
+  tbody tr.zone-easy { --zone-color: rgba(61,255,176,0.06); }
+  tbody tr.zone-work { --zone-color: rgba(232,255,61,0.06); }
+  tbody tr.zone-heavy { --zone-color: rgba(255,140,61,0.06); }
+  tbody tr.zone-max { --zone-color: rgba(255,77,77,0.08); }
+  tbody tr { background: var(--zone-color, transparent); }
+  tbody tr:hover { background: var(--surface); }
+
+  td {
+    padding: 11px 20px;
+    font-size: 14px;
+  }
+
+  .pct-cell {
+    font-weight: 500;
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+
+  .weight-cell {
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .weight-cell.highlight { color: var(--accent); font-weight: 700; }
+
+  .zone-badge {
+    display: inline-block;
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 700;
+  }
+
+  .zone-easy .zone-badge { background: rgba(61,255,176,0.15); color: var(--success); }
+  .zone-work .zone-badge { background: rgba(232,255,61,0.15); color: var(--accent); }
+  .zone-heavy .zone-badge { background: rgba(255,140,61,0.15); color: #ff8c3d; }
+  .zone-max .zone-badge { background: rgba(255,77,77,0.15); color: var(--danger); }
+
+  .rounded-note {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-style: italic;
+    margin-top: 16px;
+    text-align: right;
+    font-family: 'DM Sans', sans-serif;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="logo">WOD<span>Calculator</span></div>
+    <div>
+      <div class="subtitle">1RM Percentage Tool</div>
+      <div style="color: var(--text-muted); font-size: 13px;">Calculez vos charges en % de votre max</div>
+    </div>
+  </header>
+
+  <!-- Input Controls -->
+  <div class="controls">
+    <div>
+      <label>Mouvement</label>
+      <select id="movementSelect">
+        <option value="">-- Choisir un mouvement --</option>
+        <optgroup label="Haltérophilie">
+          <option value="Snatch">Snatch</option>
+          <option value="Clean & Jerk">Clean &amp; Jerk</option>
+          <option value="Clean">Clean</option>
+          <option value="Jerk">Jerk</option>
+          <option value="Power Snatch">Power Snatch</option>
+          <option value="Power Clean">Power Clean</option>
+        </optgroup>
+        <optgroup label="Force">
+          <option value="Back Squat">Back Squat</option>
+          <option value="Front Squat">Front Squat</option>
+          <option value="Overhead Squat">Overhead Squat</option>
+          <option value="Deadlift">Deadlift</option>
+          <option value="Strict Press">Strict Press</option>
+          <option value="Push Press">Push Press</option>
+          <option value="Push Jerk">Push Jerk</option>
+          <option value="Bench Press">Bench Press</option>
+          <option value="Sumo Deadlift">Sumo Deadlift</option>
+        </optgroup>
+        <optgroup label="CrossFit">
+          <option value="Thruster">Thruster</option>
+          <option value="Hang Power Clean">Hang Power Clean</option>
+          <option value="Hang Power Snatch">Hang Power Snatch</option>
+          <option value="Romanian Deadlift">Romanian Deadlift</option>
+        </optgroup>
+      </select>
+    </div>
+    <div>
+      <label>1RM (kg)</label>
+      <input type="number" id="maxInput" placeholder="Ex: 100" min="1" max="500" step="0.5">
+    </div>
+    <button class="btn btn-add" onclick="addMax()">+ Sauvegarder</button>
+  </div>
+
+  <!-- Saved Maxes -->
+  <div class="maxes-section">
+    <div class="section-title">Mes maximums</div>
+    <div class="maxes-grid" id="maxesGrid">
+      <div class="empty-state" id="emptyState">Aucun maximum sauvegardé. Ajoutez votre premier mouvement ↑</div>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="table-section" id="tableSection">
+    <div class="table-header">
+      <div>
+        <div class="section-title">Tableau des charges</div>
+        <div class="table-title" id="tableTitle">-- <span>--</span></div>
+      </div>
+      <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+        <div class="edit-max-group">
+          <label>1RM</label>
+          <input type="number" id="liveMax" min="1" max="500" step="0.5" oninput="updateTableFromLive()">
+          <span style="font-family:'DM Mono',monospace; font-size:13px; color:var(--text-muted)">kg</span>
+        </div>
+        <div class="unit-toggle">
+          <button class="unit-btn active" id="btnKg" onclick="setUnit('kg')">kg</button>
+          <button class="unit-btn" id="btnLbs" onclick="setUnit('lbs')">lbs</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Zone</th>
+            <th>%</th>
+            <th>Charge</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+    <div class="rounded-note">* Charges arrondies au 0.5 kg le plus proche</div>
+  </div>
+</div>
+
+<script>
+  let maxes = JSON.parse(localStorage.getItem('wod_maxes') || '{}');
+  let currentMovement = null;
+  let currentMax = null;
+  let unit = 'kg';
+
+  function saveMaxes() {
+    localStorage.setItem('wod_maxes', JSON.stringify(maxes));
+  }
+
+  function getZone(pct) {
+    if (pct <= 55) return { name: 'Échauffement', cls: 'zone-easy' };
+    if (pct <= 75) return { name: 'Travail', cls: 'zone-work' };
+    if (pct <= 90) return { name: 'Lourd', cls: 'zone-heavy' };
+    return { name: 'Max', cls: 'zone-max' };
+  }
+
+  function roundToHalf(val) {
+    return Math.round(val * 2) / 2;
+  }
+
+  function addMax() {
+    const move = document.getElementById('movementSelect').value;
+    const max = parseFloat(document.getElementById('maxInput').value);
+    if (!move) { alert('Veuillez sélectionner un mouvement.'); return; }
+    if (!max || max <= 0) { alert('Veuillez entrer un 1RM valide.'); return; }
+    maxes[move] = max;
+    saveMaxes();
+    renderChips();
+    showTable(move, max);
+    document.getElementById('maxInput').value = '';
+  }
+
+  function renderChips() {
+    const grid = document.getElementById('maxesGrid');
+    const keys = Object.keys(maxes);
+    grid.innerHTML = '';
+    if (keys.length === 0) {
+      grid.innerHTML = '<div class="empty-state">Aucun maximum sauvegardé. Ajoutez votre premier mouvement ↑</div>';
+      return;
+    }
+    keys.forEach(move => {
+      const chip = document.createElement('div');
+      chip.className = 'max-chip' + (move === currentMovement ? ' active' : '');
+
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'chip-name';
+      nameSpan.textContent = move;
+
+      const valSpan = document.createElement('span');
+      valSpan.className = 'chip-value';
+      valSpan.textContent = maxes[move] + ' kg';
+
+      const delBtn = document.createElement('button');
+      delBtn.className = 'chip-delete';
+      delBtn.textContent = '×';
+      delBtn.title = 'Supprimer';
+      delBtn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        deleteMax(move);
+      });
+
+      chip.appendChild(nameSpan);
+      chip.appendChild(valSpan);
+      chip.appendChild(delBtn);
+
+      chip.addEventListener('click', function() {
+        showTable(move, maxes[move]);
+      });
+
+      grid.appendChild(chip);
+    });
+  }
+
+  function deleteMax(move) {
+    if (!confirm(`Supprimer le max de ${move} (${maxes[move]} kg) ?`)) return;
+    delete maxes[move];
+    saveMaxes();
+    if (currentMovement === move) {
+      currentMovement = null;
+      document.getElementById('tableSection').classList.remove('visible');
+    }
+    renderChips();
+  }
+
+  function showTable(move, max) {
+    currentMovement = move;
+    currentMax = max;
+    document.getElementById('liveMax').value = max;
+    document.getElementById('tableTitle').innerHTML = `${move} — <span>${max} kg</span>`;
+
+    renderChips();
+    buildTable(max);
+
+    const section = document.getElementById('tableSection');
+    section.classList.add('visible');
+    section.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function buildTable(max) {
+    const tbody = document.getElementById('tableBody');
+    tbody.innerHTML = '';
+    const convert = unit === 'lbs' ? (v) => (v * 2.20462).toFixed(1) + ' lbs' : (v) => roundToHalf(v) + ' kg';
+
+    for (let pct = 30; pct <= 120; pct += 2.5) {
+      const weight = (max * pct / 100);
+      const zone = getZone(pct);
+      const tr = document.createElement('tr');
+      tr.className = zone.cls;
+      const isHighlight = pct === 100;
+      tr.innerHTML = `
+        <td><span class="zone-badge">${zone.name}</span></td>
+        <td class="pct-cell">${pct}%</td>
+        <td class="weight-cell ${isHighlight ? 'highlight' : ''}">${convert(weight)}</td>
+      `;
+      tbody.appendChild(tr);
+    }
+  }
+
+  function updateTableFromLive() {
+    const val = parseFloat(document.getElementById('liveMax').value);
+    if (!val || val <= 0) return;
+    currentMax = val;
+    if (currentMovement) {
+      maxes[currentMovement] = val;
+      saveMaxes();
+      document.getElementById('tableTitle').innerHTML = `${currentMovement} — <span>${val} kg</span>`;
+      renderChips();
+    }
+    buildTable(val);
+  }
+
+  function setUnit(u) {
+    unit = u;
+    document.getElementById('btnKg').classList.toggle('active', u === 'kg');
+    document.getElementById('btnLbs').classList.toggle('active', u === 'lbs');
+    if (currentMax) buildTable(currentMax);
+  }
+
+  // Init
+  renderChips();
+  const firstMove = Object.keys(maxes)[0];
+  if (firstMove) showTable(firstMove, maxes[firstMove]);
+
+  // Enter key
+  document.getElementById('maxInput').addEventListener('keydown', e => { if (e.key === 'Enter') addMax(); });
+</script>
+
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>
